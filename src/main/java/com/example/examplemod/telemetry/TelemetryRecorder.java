@@ -292,6 +292,7 @@ public final class TelemetryRecorder {
                     living,
                     entity.getX(), entity.getY(), entity.getZ(),
                     velocity.x, velocity.y, velocity.z,
+                    target.x, target.y, target.z,
                     distance,
                     Mth.wrapDegrees(yawTo), pitchTo,
                     Mth.wrapDegrees(yawTo - yaw), pitchTo - pitch,

@@ -32,8 +32,14 @@ record TelemetrySample(
     /**
      * One nearby entity, as seen from the player's eye position.
      *
-     * @param yawTo      absolute yaw, in Minecraft degrees, that would point at this entity
-     * @param pitchTo    absolute pitch that would point at this entity
+     * @param x          entity position, which is at its feet
+     * @param aimX       the point the angles below are measured to: the bounding box centre,
+     *                   emitted so that {@code yawTo} and {@code pitchTo} can be recomputed
+     *                   from this record alone. Aiming at {@code pos} instead would be off in
+     *                   pitch by roughly the entity's half height.
+     * @param distance   eye to {@code aim} distance, in blocks
+     * @param yawTo      absolute yaw, in Minecraft degrees, that would point at {@code aim}
+     * @param pitchTo    absolute pitch that would point at {@code aim}
      * @param yawDelta   {@code yawTo} minus the player's current yaw, wrapped to [-180, 180)
      * @param pitchDelta {@code pitchTo} minus the player's current pitch
      */
@@ -44,6 +50,7 @@ record TelemetrySample(
             boolean living,
             double x, double y, double z,
             double vx, double vy, double vz,
+            double aimX, double aimY, double aimZ,
             double distance,
             float yawTo, float pitchTo,
             float yawDelta, float pitchDelta,
@@ -111,6 +118,8 @@ record TelemetrySample(
         num(sb, e.x()); sb.append(','); num(sb, e.y()); sb.append(','); num(sb, e.z());
         sb.append("],\"vel\":[");
         num(sb, e.vx()); sb.append(','); num(sb, e.vy()); sb.append(','); num(sb, e.vz());
+        sb.append("],\"aim\":[");
+        num(sb, e.aimX()); sb.append(','); num(sb, e.aimY()); sb.append(','); num(sb, e.aimZ());
         sb.append("],\"dist\":"); num(sb, e.distance());
         sb.append(",\"yawTo\":"); num(sb, e.yawTo());
         sb.append(",\"pitchTo\":"); num(sb, e.pitchTo());
