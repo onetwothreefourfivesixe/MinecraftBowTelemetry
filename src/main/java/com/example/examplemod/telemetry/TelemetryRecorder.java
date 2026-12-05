@@ -145,6 +145,7 @@ public final class TelemetryRecorder {
         }
 
         tick++;
+        BowBridge.afterTick(minecraft, player, tick);
 
         boolean due = capturing && tick % TelemetryConfig.sampleIntervalTicks == 0;
         if (!due && !hudVisible())
@@ -211,6 +212,10 @@ public final class TelemetryRecorder {
     }
 
     private static TelemetrySample collect(Minecraft minecraft, LocalPlayer player) {
+        return collect(minecraft, player, TelemetryConfig.livingEntitiesOnly);
+    }
+
+    static TelemetrySample collect(Minecraft minecraft, LocalPlayer player, boolean livingOnly) {
         var pos = player.position();
         var eye = player.getEyePosition();
         var look = player.getLookAngle();
@@ -251,15 +256,14 @@ public final class TelemetryRecorder {
                 TelemetryMath.stage(drawTicks),
                 hasAmmo,
                 crosshairEntityId,
-                scanEntities(minecraft, player, eye, yaw, pitch)
+                scanEntities(minecraft, player, eye, yaw, pitch, livingOnly)
         );
     }
 
     private static List<TelemetrySample.EntityRow> scanEntities(
-            Minecraft minecraft, LocalPlayer player, Vec3 eye, float yaw, float pitch) {
+            Minecraft minecraft, LocalPlayer player, Vec3 eye, float yaw, float pitch, boolean livingOnly) {
 
         double radius = TelemetryConfig.scanRadius;
-        boolean livingOnly = TelemetryConfig.livingEntitiesOnly;
 
         // getEntities takes a box, whose corners reach well past the radius; the exact
         // distance check below trims the result back to a true sphere.

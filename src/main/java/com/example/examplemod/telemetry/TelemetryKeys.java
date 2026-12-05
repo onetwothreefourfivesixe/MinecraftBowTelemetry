@@ -7,8 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 
 /**
- * Key bindings for the telemetry recorder. Both default to keys vanilla leaves free, and
- * either can be rebound through Options -> Controls.
+ * Key bindings for the telemetry recorder and bow control. All default to keys vanilla leaves free, and
+ * each can be rebound through Options -> Controls.
  */
 public final class TelemetryKeys {
     private static final KeyMapping.Category CATEGORY =
@@ -24,9 +24,14 @@ public final class TelemetryKeys {
 
     private TelemetryKeys() {}
 
+    /** Starts or stops letting a local program control the bow. */
+    public static final KeyMapping TOGGLE_BRIDGE =
+            new KeyMapping("key.examplemod.toggle_bridge", InputConstants.KEY_J, CATEGORY);
+
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_CAPTURE);
         event.register(TOGGLE_HUD);
+        event.register(TOGGLE_BRIDGE);
     }
 
     /**
@@ -41,5 +46,8 @@ public final class TelemetryKeys {
 
         while (TOGGLE_HUD.consumeClick())
             TelemetryRecorder.toggleHud();
+
+        while (TOGGLE_BRIDGE.consumeClick())
+            BowBridge.toggle();
     }
 }

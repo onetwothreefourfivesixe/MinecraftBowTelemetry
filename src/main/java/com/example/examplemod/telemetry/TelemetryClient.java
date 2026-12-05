@@ -2,10 +2,12 @@ package com.example.examplemod.telemetry;
 
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
 import net.minecraftforge.event.entity.player.ArrowNockEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 /**
  * Wires the telemetry listeners onto their event buses.
@@ -20,6 +22,13 @@ public final class TelemetryClient {
     public static void init() {
         // Sampling and key handling, once per client tick.
         TickEvent.ClientTickEvent.Post.BUS.addListener(TelemetryRecorder::onClientTick);
+
+        // Applies the control program's reply before the game handles key presses.
+        TickEvent.ClientTickEvent.Pre.BUS.addListener(BowBridge::onClientTickPre);
+
+        // The /bowtarget command, on the single-player world's own server.
+        RegisterCommandsEvent.BUS.addListener(BowTargets::register);
+        ServerStoppedEvent.BUS.addListener(BowTargets::onServerStopped);
 
         // Discrete bow moments, which carry detail a 20 Hz sample can miss.
         ArrowNockEvent.BUS.addListener(TelemetryRecorder::onArrowNock);

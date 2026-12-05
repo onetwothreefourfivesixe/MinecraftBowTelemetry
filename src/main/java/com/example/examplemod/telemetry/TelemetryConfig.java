@@ -41,6 +41,10 @@ public final class TelemetryConfig {
             .comment("Master switch for the debug HUD. It can also be toggled in game.")
             .define("hudEnabled", true);
 
+    private static final ForgeConfigSpec.IntValue BRIDGE_PORT = BUILDER
+            .comment("Port on this computer (127.0.0.1) where the bow control program is listening.")
+            .defineInRange("bridgePort", 25599, 1024, 65535);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static double scanRadius = 50.0D;
@@ -49,6 +53,7 @@ public final class TelemetryConfig {
     public static boolean livingEntitiesOnly = true;
     public static boolean writeToFile = true;
     public static boolean hudEnabled = true;
+    public static int bridgePort = 25599;
 
     private TelemetryConfig() {}
 
@@ -64,5 +69,6 @@ public final class TelemetryConfig {
         livingEntitiesOnly = LIVING_ONLY.get();
         writeToFile = WRITE_TO_FILE.get();
         hudEnabled = HUD_ENABLED.get();
+        bridgePort = BRIDGE_PORT.get();
     }
 }

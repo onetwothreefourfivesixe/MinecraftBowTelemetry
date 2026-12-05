@@ -4,15 +4,15 @@ A client-side Minecraft Forge mod that records bow-shooting data for training a 
 
 While you play, the mod logs where you are, where you are aiming, how far the bow is drawn, and the position, velocity and relative angle of every nearby entity. It samples up to 20 times per second and also logs each nock and release. Each session is saved as a [JSON Lines](https://jsonlines.org/) file.
 
-This repository only collects data. It does not contain the model or control the player.
+It can also let a program on the same computer aim and shoot the bow, to test a trained model. The model itself is not in this repository.
 
 ## Requirements
 
-| | Version |
-| --- | --- |
-| Minecraft | 26.2 |
-| Forge | 65.1.0 |
-| Java | 25 |
+|           | Version |
+| --------- | ------- |
+| Minecraft | 26.2    |
+| Forge     | 65.1.0  |
+| Java      | 25      |
 
 Gradle downloads a Java 25 toolchain if you don't have one, but you need a Java 17+ install to start Gradle itself.
 
@@ -41,36 +41,77 @@ Sessions are saved to `<game directory>/examplemod-telemetry/session-<yyyyMMdd-H
 
 ### Controls
 
-| Key | Action |
-| --- | --- |
-| O | Start or stop recording |
-| K | Show or hide the HUD |
+| Key | Action                  |
+| --- | ----------------------- |
+| O   | Start or stop recording |
+| K   | Show or hide the HUD    |
+| J   | Start or stop bow control |
 
-You can rebind both in Options → Controls. The HUD shows your position, aim, draw state, last shot and the five nearest entities, whether or not you are recording.
+You can rebind them in Options → Controls. The HUD shows your position, aim, draw state, last shot and the five nearest entities, whether or not you are recording.
 
 ## Configuration
 
 Settings are in `config/examplemod-client.toml` inside the game directory, created on first launch.
 
-| Setting | Default | Range | Description |
-| --- | --- | --- | --- |
-| `scanRadius` | `50.0` | 1–256 | Radius, in blocks, within which entities are recorded |
-| `maxEntities` | `64` | 1–1024 | Maximum entities per record; the nearest are kept |
-| `sampleIntervalTicks` | `1` | 1–200 | Take a sample every N ticks; `1` is 20 per second |
-| `livingEntitiesOnly` | `true` | | Set to `false` to also record arrows, dropped items and so on |
-| `writeToFile` | `true` | | Set to `false` to use the HUD without saving data |
-| `hudEnabled` | `true` | | Master switch for the HUD |
+| Setting                 | Default  | Range   | Description                                                     |
+| ----------------------- | -------- | ------- | --------------------------------------------------------------- |
+| `scanRadius`          | `50.0` | 1–256  | Radius, in blocks, within which entities are recorded           |
+| `maxEntities`         | `64`   | 1–1024 | Maximum entities per record; the nearest are kept               |
+| `sampleIntervalTicks` | `1`    | 1–200  | Take a sample every N ticks; `1` is 20 per second             |
+| `livingEntitiesOnly`  | `true` |         | Set to `false` to also record arrows, dropped items and so on |
+| `writeToFile`         | `true` |         | Set to `false` to use the HUD without saving data             |
+| `hudEnabled`          | `true` |         | Master switch for the HUD                                       |
+| `bridgePort`            | `25599` | 1024–65535 | Port on this computer where the bow control program listens |
+
+## Bow control
+
+Press **J** to connect to a program listening on `127.0.0.1:bridgePort`. The mod makes the connection, so the game never opens a port. Press **J** again to stop.
+
+After every client tick the mod sends one line of JSON. `sample` has the format described below, with living entities only, and `late` counts replies that missed their tick:
+
+```
+{"late":0,"targets":[142],"sample":{"type":"sample","tick":1234,...}}
+```
+
+`targets` lists the entity IDs chosen with `/bowtarget`. It is left out if nothing was chosen.
+
+The program answers with one line, which is applied before the next tick:
+
+```
+TICK YAW_TURN PITCH_TURN HOLD
+1234 2.5 -0.8 1
+```
+
+`TICK` repeats the sample's tick, the turns are in degrees, and `HOLD` is `1` to keep the bow drawn or `0` to let go. A turn sent together with a release does not affect that arrow, because the game handles the release first.
+
+Control only works in a single-player world that is not open to LAN, while you hold a bow in your main hand and no screen is open. It also needs **Use Item** set to **Hold** in the control settings.
+
+### Choosing targets
+
+`/bowtarget` tells the program what it may shoot at. Without it, the program chooses.
+
+| Command | Effect |
+| --- | --- |
+| `/bowtarget look` | Target the mob or player you are looking at, up to 64 blocks away |
+| `/bowtarget set <entities>` | Target a player name, a UUID or a selector, such as `@e[type=pig,distance=..30]` |
+| `/bowtarget` | Show the current targets |
+| `/bowtarget clear` | Let the program choose again |
+
+- Selectors such as `@e` need cheats to be on.
+- The choice is made once: mobs that spawn later are not added. It is forgotten when you leave the world.
+- Only living entities count, and never yourself.
+- A target must also be among the nearest `maxEntities` within `scanRadius` to be seen by the program.
 
 ## Data format
 
 Each line is one JSON object. Every record has the same `player`, `bow` and `entities` snapshot, and `type` says why it was written:
 
-| `type` | Written when |
-| --- | --- |
-| `sample` | Every `sampleIntervalTicks` ticks |
-| `nock` | You try to start drawing a bow, even without arrows |
+| `type`      | Written when                                        |
+| ------------- | --------------------------------------------------- |
+| `sample`    | Every `sampleIntervalTicks` ticks                 |
+| `nock`      | You try to start drawing a bow, even without arrows |
 | `draw_stop` | You release the draw; written just before `loose` |
-| `loose` | You release the draw with ammo available |
+| `loose`     | You release the draw with ammo available            |
 
 An example `loose` record, formatted for readability:
 
@@ -127,35 +168,35 @@ Positions are in blocks, velocities in blocks per tick, and angles in degrees. V
 
 ### Top level
 
-| Field | Description |
-| --- | --- |
-| `tick` | Client ticks spent in a world since the game launched; not the world time, and not reset between sessions |
-| `t` | Wall-clock time, in Unix milliseconds |
-| `charge` | `loose` only: ticks the bow was drawn for this shot |
-| `chargePower` | `loose` only: launch power for `charge`, from 0 to 1 |
+| Field           | Description                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| `tick`        | Client ticks spent in a world since the game launched; not the world time, and not reset between sessions |
+| `t`           | Wall-clock time, in Unix milliseconds                                                                     |
+| `charge`      | `loose` only: ticks the bow was drawn for this shot                                                     |
+| `chargePower` | `loose` only: launch power for `charge`, from 0 to 1                                                  |
 
 ### `player`
 
-| Field | Description |
-| --- | --- |
-| `pos`, `eye` | Feet and eye positions |
-| `yaw`, `pitch` | Aim direction as angles |
-| `look` | Aim direction as a unit vector |
-| `vel`, `speed` | Velocity and its magnitude |
-| `onGround`, `sprinting` | Movement state |
-| `crosshairEntity` | ID of the entity under the crosshair **within melee reach**, otherwise `-1` |
+| Field                       | Description                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `pos`, `eye`            | Feet and eye positions                                                              |
+| `yaw`, `pitch`          | Aim direction as angles                                                             |
+| `look`                    | Aim direction as a unit vector                                                      |
+| `vel`, `speed`          | Velocity and its magnitude                                                          |
+| `onGround`, `sprinting` | Movement state                                                                      |
+| `crosshairEntity`         | ID of the entity under the crosshair **within melee reach**, otherwise `-1` |
 
 ### `bow`
 
-| Field | Description |
-| --- | --- |
-| `drawing` | Whether a bow is being drawn, in either hand |
-| `drawTicks` | Ticks drawn so far; can exceed 20 |
-| `pull` | `drawTicks / 20`, capped at 1 |
-| `power` | Launch power from 0 to 1 (see below) |
-| `stage` | Bow texture shown: `0`, `1` (pull ≥ 0.65) or `2` (pull ≥ 0.9) |
-| `hasAmmo` | Whether the main hand holds a bow that has ammo available |
-| `held` | Item ID in the main hand |
+| Field         | Description                                                           |
+| ------------- | --------------------------------------------------------------------- |
+| `drawing`   | Whether a bow is being drawn, in either hand                          |
+| `drawTicks` | Ticks drawn so far; can exceed 20                                     |
+| `pull`      | `drawTicks / 20`, capped at 1                                       |
+| `power`     | Launch power from 0 to 1 (see below)                                  |
+| `stage`     | Bow texture shown: `0`, `1` (pull ≥ 0.65) or `2` (pull ≥ 0.9) |
+| `hasAmmo`   | Whether the main hand holds a bow that has ammo available             |
+| `held`      | Item ID in the main hand                                              |
 
 Power follows vanilla's curve, with `p = drawTicks / 20`:
 
@@ -169,17 +210,17 @@ An arrow launches at `3 × power` blocks per tick, before vanilla's random sprea
 
 Sorted nearest first. Spectators and the player are excluded.
 
-| Field | Description |
-| --- | --- |
-| `id` | Entity ID; use it to track an entity within a session, not across sessions |
-| `type`, `name` | Entity type ID and display name |
-| `living` | Whether it is a living entity |
-| `pos`, `vel` | Feet position and velocity |
-| `aim` | Centre of the bounding box, which the distance and angles below are measured to |
-| `dist` | Distance from the player's eye to `aim` |
-| `yawTo`, `pitchTo` | Absolute angles that point straight at `aim` |
-| `yawDelta`, `pitchDelta` | How far the player must turn to point straight at `aim` |
-| `health`, `maxHealth` | Living entities only |
+| Field                        | Description                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `id`                       | Entity ID; use it to track an entity within a session, not across sessions      |
+| `type`, `name`           | Entity type ID and display name                                                 |
+| `living`                   | Whether it is a living entity                                                   |
+| `pos`, `vel`             | Feet position and velocity                                                      |
+| `aim`                      | Centre of the bounding box, which the distance and angles below are measured to |
+| `dist`                     | Distance from the player's eye to `aim`                                       |
+| `yawTo`, `pitchTo`       | Absolute angles that point straight at `aim`                                  |
+| `yawDelta`, `pitchDelta` | How far the player must turn to point straight at `aim`                       |
+| `health`, `maxHealth`    | Living entities only                                                            |
 
 ## Using the data for training
 
@@ -239,16 +280,18 @@ for path in sorted(Path("run/examplemod-telemetry").glob("session-*.jsonl")):
 
 The telemetry code is in `src/main/java/com/example/examplemod/telemetry/`:
 
-| File | Purpose |
-| --- | --- |
-| `TelemetryClient` | Registers the event listeners |
+| File                  | Purpose                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| `TelemetryClient`   | Registers the event listeners                                     |
 | `TelemetryRecorder` | Starts and stops sessions, takes snapshots and handles bow events |
-| `TelemetrySample` | Defines a snapshot and converts it to JSON |
-| `TelemetryWriter` | Writes records to disk on a background thread |
-| `TelemetryMath` | Draw, power and angle calculations |
-| `TelemetryHud` | Draws the on-screen readout |
-| `TelemetryKeys` | Key bindings |
-| `TelemetryConfig` | Client settings |
+| `TelemetrySample`   | Defines a snapshot and converts it to JSON                        |
+| `TelemetryWriter`   | Writes records to disk on a background thread                     |
+| `TelemetryMath`     | Draw, power and angle calculations                                |
+| `TelemetryHud`      | Draws the on-screen readout                                       |
+| `TelemetryKeys`     | Key bindings                                                      |
+| `TelemetryConfig`   | Client settings                                                   |
+| `BowBridge`         | Lets a local program aim and shoot the bow                        |
+| `BowTargets`        | The `/bowtarget` command                                          |
 
 The project is built on the Forge MDK template and still uses its `examplemod` ID. `ExampleMod.java` and `Config.java` also contain the template's example block, item and settings, which the telemetry doesn't use.
 
