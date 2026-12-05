@@ -1,4 +1,4 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
 import net.minecraft.world.item.BowItem;
 

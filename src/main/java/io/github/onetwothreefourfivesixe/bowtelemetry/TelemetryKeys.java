@@ -1,6 +1,5 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
-import com.example.examplemod.ExampleMod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -12,21 +11,21 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
  */
 public final class TelemetryKeys {
     private static final KeyMapping.Category CATEGORY =
-            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ExampleMod.MODID, "telemetry"));
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BowTelemetry.MODID, "telemetry"));
 
     /** Starts or stops a recording session. */
     public static final KeyMapping TOGGLE_CAPTURE =
-            new KeyMapping("key.examplemod.toggle_capture", InputConstants.KEY_O, CATEGORY);
+            new KeyMapping("key.bowtelemetry.toggle_capture", InputConstants.KEY_O, CATEGORY);
 
     /** Shows or hides the on-screen readout. */
     public static final KeyMapping TOGGLE_HUD =
-            new KeyMapping("key.examplemod.toggle_hud", InputConstants.KEY_K, CATEGORY);
+            new KeyMapping("key.bowtelemetry.toggle_hud", InputConstants.KEY_K, CATEGORY);
 
     private TelemetryKeys() {}
 
     /** Starts or stops letting a local program control the bow. */
     public static final KeyMapping TOGGLE_BRIDGE =
-            new KeyMapping("key.examplemod.toggle_bridge", InputConstants.KEY_J, CATEGORY);
+            new KeyMapping("key.bowtelemetry.toggle_bridge", InputConstants.KEY_J, CATEGORY);
 
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_CAPTURE);

@@ -10,7 +10,7 @@ plugins {
 }
 
 version = '1.0.0'
-group = 'com.example.examplemod'
+group = 'io.github.onetwothreefourfivesixe.bowtelemetry'
 
 // Mojang ships Java 25 to end users in 26.1+, so your mod should target Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -24,12 +24,21 @@ minecraft {
             workingDir = layout.projectDirectory.dir('run')
 
             systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-            systemProperty 'forge.enabledGameTestNamespaces', 'examplemod'
+            systemProperty 'forge.enabledGameTestNamespaces', 'bowtelemetry'
         }
 
-        register('client')
+        register('client') {
+            // A second player for testing on a local server: .\gradlew runClient -Pplayer=Dev2
+            // It gets its own name and game folder, so both games can run at once.
+            def player = providers.gradleProperty('player')
+            if (player.present) {
+                workingDir = layout.projectDirectory.dir("run-players/${player.get()}")
+                args '--username', player.get()
+            }
+        }
 
         register('server') {
+            workingDir = layout.projectDirectory.dir('run-server')   // keep its world and logs apart from the client's
             args '--nogui'
         }
 
@@ -38,7 +47,7 @@ minecraft {
         register('data') {
             workingDir = layout.projectDirectory.dir('run-data')
 
-            args '--mod', 'examplemod', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+            args '--mod', 'bowtelemetry', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
         }
     }
 }

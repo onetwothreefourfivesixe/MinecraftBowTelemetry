@@ -1,6 +1,5 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
-import com.example.examplemod.ExampleMod;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -13,7 +12,7 @@ import net.minecraftforge.fml.event.config.ModConfigEvent;
  * Registered as a {@link ModConfig.Type#CLIENT} spec, so these values only ever load on a
  * physical client and never take part in server sync.
  */
-@Mod.EventBusSubscriber(modid = ExampleMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = BowTelemetry.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class TelemetryConfig {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
@@ -34,7 +33,7 @@ public final class TelemetryConfig {
             .define("livingEntitiesOnly", true);
 
     private static final ForgeConfigSpec.BooleanValue WRITE_TO_FILE = BUILDER
-            .comment("Write samples to a .jsonl file under <game dir>/examplemod-telemetry.")
+            .comment("Write samples to a .jsonl file under <game dir>/bowtelemetry.")
             .define("writeToFile", true);
 
     private static final ForgeConfigSpec.BooleanValue HUD_ENABLED = BUILDER

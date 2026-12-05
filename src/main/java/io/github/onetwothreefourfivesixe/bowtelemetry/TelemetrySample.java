@@ -1,4 +1,4 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ final class TelemetryWriter {
 
     private TelemetryWriter(Path file) {
         this.file = file;
-        this.thread = new Thread(this::drain, "examplemod-telemetry-writer");
+        this.thread = new Thread(this::drain, "bowtelemetry-writer");
         this.thread.setDaemon(true);
     }
 

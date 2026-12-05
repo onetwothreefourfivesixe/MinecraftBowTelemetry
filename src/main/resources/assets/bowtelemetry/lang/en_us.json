@@ -1,6 +1,6 @@
 {
-  "key.category.examplemod.telemetry": "Example Mod Telemetry",
-  "key.examplemod.toggle_capture": "Start/stop recording",
-  "key.examplemod.toggle_hud": "Show/hide telemetry HUD",
-  "key.examplemod.toggle_bridge": "Start/stop bow control"
+  "key.category.bowtelemetry.telemetry": "Bow Telemetry",
+  "key.bowtelemetry.toggle_capture": "Start/stop recording",
+  "key.bowtelemetry.toggle_hud": "Show/hide telemetry HUD",
+  "key.bowtelemetry.toggle_bridge": "Start/stop bow control"
 }

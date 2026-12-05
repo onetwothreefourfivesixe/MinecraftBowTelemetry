@@ -1,4 +1,4 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -33,8 +33,9 @@ import java.util.concurrent.TimeUnit;
  * drawn or 0 to let go. {@code late} counts ticks whose reply did not arrive in time.
  * {@code targets} holds the entity IDs chosen with {@code /bowtarget}, and is left out if none were.
  * <p>
- * It only runs in a single-player world that is not open to LAN, only while a bow is held, and
- * never while a screen is open. Everything except the two socket threads runs on the client thread.
+ * It only runs in a world hosted by this game, or on a server at a private address: this computer
+ * or the local network, so a server the player runs. Never on a public server. It also needs a bow
+ * in hand and no screen open. Everything except the two socket threads runs on the client thread.
  */
 final class BowBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -82,19 +83,27 @@ final class BowBridge {
         int port = TelemetryConfig.bridgePort;
         message("Bow control connecting to port " + port + "...");
         var bridge = active;
-        var thread = new Thread(() -> bridge.run(port), "examplemod-bow-bridge-reader");
+        var thread = new Thread(() -> bridge.run(port), "bowtelemetry-bridge-reader");
         thread.setDaemon(true);
         thread.start();
     }
 
     /** Why control is not allowed right now, or {@code null} if it is. */
     private static String refusal(Minecraft minecraft) {
-        var server = minecraft.getSingleplayerServer();
-        if (minecraft.player == null || server == null || server.isPublished())
-            return "Bow control only works in a single-player world that is not open to LAN";
+        if (minecraft.player == null || !(minecraft.getSingleplayerServer() != null || onPrivateServer(minecraft)))
+            return "Bow control only works in a world you host or on a server on your own network";
         if (minecraft.options.toggleUse().get())
             return "Bow control needs Use Item set to Hold in the control settings";
         return null;
+    }
+
+    /** Whether the server's real address is this computer or the local network, not the internet. */
+    private static boolean onPrivateServer(Minecraft minecraft) {
+        var listener = minecraft.getConnection();
+        if (listener == null || !(listener.getConnection().getRemoteAddress() instanceof InetSocketAddress socket))
+            return false;
+        var address = socket.getAddress();
+        return address != null && (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress());
     }
 
     private static void stop(String reason) {
@@ -209,7 +218,7 @@ final class BowBridge {
             s.setTcpNoDelay(true);
             s.connect(new InetSocketAddress(InetAddress.getByAddress(new byte[] {127, 0, 0, 1}), port), CONNECT_TIMEOUT_MS);
 
-            var writer = new Thread(() -> write(s), "examplemod-bow-bridge-writer");
+            var writer = new Thread(() -> write(s), "bowtelemetry-bridge-writer");
             writer.setDaemon(true);
             writer.start();
             connected = true;

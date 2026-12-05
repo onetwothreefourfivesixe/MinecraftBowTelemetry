@@ -1,6 +1,5 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
-import com.example.examplemod.ExampleMod;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,7 +20,7 @@ import java.util.Locale;
  */
 public final class TelemetryHud implements ForgeLayer {
     private static final Identifier LAYER_ID =
-            Identifier.fromNamespaceAndPath(ExampleMod.MODID, "telemetry_hud");
+            Identifier.fromNamespaceAndPath(BowTelemetry.MODID, "telemetry_hud");
 
     private static final int MARGIN = 4;
     private static final int PADDING = 3;

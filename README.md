@@ -37,7 +37,7 @@ Then, in game:
 3. Shoot at things.
 4. Press **O** again to stop. Leaving the world also stops the recording.
 
-Sessions are saved to `<game directory>/examplemod-telemetry/session-<yyyyMMdd-HHmmss>.jsonl`. For the development client, the game directory is `run/`.
+Sessions are saved to `<game directory>/bowtelemetry/session-<yyyyMMdd-HHmmss>.jsonl`. For the development client, the game directory is `run/`.
 
 ### Controls
 
@@ -51,17 +51,17 @@ You can rebind them in Options → Controls. The HUD shows your position, aim, d
 
 ## Configuration
 
-Settings are in `config/examplemod-client.toml` inside the game directory, created on first launch.
+Settings are in `config/bowtelemetry-client.toml` inside the game directory, created on first launch.
 
-| Setting                 | Default  | Range   | Description                                                     |
+| Setting | Default | Range | Description |
 | ----------------------- | -------- | ------- | --------------------------------------------------------------- |
-| `scanRadius`          | `50.0` | 1–256  | Radius, in blocks, within which entities are recorded           |
-| `maxEntities`         | `64`   | 1–1024 | Maximum entities per record; the nearest are kept               |
-| `sampleIntervalTicks` | `1`    | 1–200  | Take a sample every N ticks; `1` is 20 per second             |
-| `livingEntitiesOnly`  | `true` |         | Set to `false` to also record arrows, dropped items and so on |
-| `writeToFile`         | `true` |         | Set to `false` to use the HUD without saving data             |
-| `hudEnabled`          | `true` |         | Master switch for the HUD                                       |
-| `bridgePort`            | `25599` | 1024–65535 | Port on this computer where the bow control program listens |
+| `scanRadius` | `50.0` | 1–256 | Radius, in blocks, within which entities are recorded |
+| `maxEntities` | `64` | 1–1024 | Maximum entities per record; the nearest are kept |
+| `sampleIntervalTicks` | `1` | 1–200 | Take a sample every N ticks; `1` is 20 per second |
+| `livingEntitiesOnly` | `true` | | Set to `false` to also record arrows, dropped items and so on |
+| `writeToFile` | `true` | | Set to `false` to use the HUD without saving data |
+| `hudEnabled` | `true` | | Master switch for the HUD |
+| `bridgePort` | `25599` | 1024–65535 | Port on this computer where the bow control program listens |
 
 ## Bow control
 
@@ -84,7 +84,7 @@ TICK YAW_TURN PITCH_TURN HOLD
 
 `TICK` repeats the sample's tick, the turns are in degrees, and `HOLD` is `1` to keep the bow drawn or `0` to let go. A turn sent together with a release does not affect that arrow, because the game handles the release first.
 
-Control only works in a single-player world that is not open to LAN, while you hold a bow in your main hand and no screen is open. It also needs **Use Item** set to **Hold** in the control settings.
+Control only works in a world you host, or on a server at a private address: this computer (`127.0.0.1`) or your local network (such as `192.168.x.x`). It never works on a public server. It also needs you to hold a bow in your main hand and no screen is open. It also needs **Use Item** set to **Hold** in the control settings.
 
 ### Choosing targets
 
@@ -93,12 +93,13 @@ Control only works in a single-player world that is not open to LAN, while you h
 | Command | Effect |
 | --- | --- |
 | `/bowtarget look` | Target the mob or player you are looking at, up to 64 blocks away |
-| `/bowtarget set <entities>` | Target a player name, a UUID or a selector, such as `@e[type=pig,distance=..30]` |
-| `/bowtarget` | Show the current targets |
+| `/bowtarget player <name>` | Target another player |
+| `/bowtarget type <entity type>` | Target every mob of a type, such as `minecraft:cow`, including new ones |
+| `/bowtarget` | Show the current target |
 | `/bowtarget clear` | Let the program choose again |
 
-- Selectors such as `@e` need cheats to be on.
-- The choice is made once: mobs that spawn later are not added. It is forgotten when you leave the world.
+- It runs in your game only, so it works on servers and needs no cheats.
+- A chosen mob or player stays chosen after respawning. The choice is forgotten when you leave the world or server.
 - Only living entities count, and never yourself.
 - A target must also be among the nearest `maxEntities` within `scanRadius` to be seen by the program.
 
@@ -271,17 +272,18 @@ def shots(path):
             "pitch_delta": target["pitchDelta"],
         }
 
-for path in sorted(Path("run/examplemod-telemetry").glob("session-*.jsonl")):
+for path in sorted(Path("run/bowtelemetry").glob("session-*.jsonl")):
     for shot in shots(path):
         print(shot)
 ```
 
 ## Project structure
 
-The telemetry code is in `src/main/java/com/example/examplemod/telemetry/`:
+The code is in `src/main/java/io/github/onetwothreefourfivesixe/bowtelemetry/`:
 
 | File                  | Purpose                                                           |
 | --------------------- | ----------------------------------------------------------------- |
+| `BowTelemetry`      | Mod entry point                                                   |
 | `TelemetryClient`   | Registers the event listeners                                     |
 | `TelemetryRecorder` | Starts and stops sessions, takes snapshots and handles bow events |
 | `TelemetrySample`   | Defines a snapshot and converts it to JSON                        |
@@ -293,10 +295,8 @@ The telemetry code is in `src/main/java/com/example/examplemod/telemetry/`:
 | `BowBridge`         | Lets a local program aim and shoot the bow                        |
 | `BowTargets`        | The `/bowtarget` command                                          |
 
-The project is built on the Forge MDK template and still uses its `examplemod` ID. `ExampleMod.java` and `Config.java` also contain the template's example block, item and settings, which the telemetry doesn't use.
-
 To add a field to the data, add it to the `TelemetrySample` record, fill it in `TelemetryRecorder.collect()` (or `scanEntities()` for entity fields), and write it out in `TelemetrySample`'s JSON code.
 
 ## License
 
-The mod's metadata declares it as All Rights Reserved. `LICENSE.txt` is the license for Minecraft Forge, which came with the template.
+The mod's metadata declares it as All Rights Reserved. `LICENSE.txt` is the license for Minecraft Forge, which came with the Forge mod template this project started from.

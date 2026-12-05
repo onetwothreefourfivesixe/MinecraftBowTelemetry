@@ -20,6 +20,8 @@ build
 # other
 eclipse
 run
+run-server
+run-players
 
 # Files from Forge MDK
 forge_README.txt

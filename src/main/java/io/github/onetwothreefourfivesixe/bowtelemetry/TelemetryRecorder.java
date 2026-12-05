@@ -1,4 +1,4 @@
-package com.example.examplemod.telemetry;
+package io.github.onetwothreefourfivesixe.bowtelemetry;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -36,7 +36,7 @@ import java.util.List;
  */
 public final class TelemetryRecorder {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String DIRECTORY = "examplemod-telemetry";
+    private static final String DIRECTORY = "bowtelemetry";
 
     private static boolean capturing;
     private static boolean hudRequested = true;
